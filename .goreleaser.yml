@@ -1,7 +1,7 @@
-project_name: gh-art
+project_name: gh-extension-template
 
 builds:
-  - binary: gh-art
+  - binary: gh-extension-template
     goos:
       - darwin
       - linux
