@@ -46,7 +46,7 @@ help:
 
 build: check-go-version
 	@mkdir -p $(dir $(BINARY))
-	$(GO) build -o $(BINARY) .
+	CGO_ENABLED=0 $(GO) build -o $(BINARY) .
 
 run: build
 	./$(BINARY)
@@ -58,7 +58,7 @@ relink-local: build
 	@if gh extension list | grep -qE '^gh $(EXTENSION_NAME)[[:space:]]'; then \
 		gh extension remove $(EXTENSION_NAME); \
 	fi
-	$(GO) build -o gh-$(EXTENSION_NAME) .
+	CGO_ENABLED=0 $(GO) build -o gh-$(EXTENSION_NAME) .
 	gh extension install .
 
 test: check-go-version
