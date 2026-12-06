@@ -26,112 +26,111 @@ type Artwork struct {
 	Art    string
 }
 
-
 //go:embed artworks/*.txt
 var embeddedArtworks embed.FS
 
 var artworks []Artwork
 
 func init() {
-artworks = loadEmbeddedArtworks()
-artworks = append(artworks, loadCustomArtworks()...)
+	artworks = loadEmbeddedArtworks()
+	artworks = append(artworks, loadCustomArtworks()...)
 }
 
 func customArtworksDir() string {
-home, err := os.UserHomeDir()
-if err != nil {
-return ""
-}
-return filepath.Join(home, ".config", "gh-art", "artworks")
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(home, ".config", "gh-art", "artworks")
 }
 
 func parseArtworkFile(data []byte) (Artwork, error) {
-content := string(data)
-if !strings.HasPrefix(content, "---\n") {
-return Artwork{}, fmt.Errorf("missing frontmatter")
-}
-rest := content[4:]
-idx := strings.Index(rest, "\n---\n")
-if idx < 0 {
-return Artwork{}, fmt.Errorf("missing closing frontmatter delimiter")
-}
-header := rest[:idx]
-art := rest[idx+5:]
+	content := string(data)
+	if !strings.HasPrefix(content, "---\n") {
+		return Artwork{}, fmt.Errorf("missing frontmatter")
+	}
+	rest := content[4:]
+	idx := strings.Index(rest, "\n---\n")
+	if idx < 0 {
+		return Artwork{}, fmt.Errorf("missing closing frontmatter delimiter")
+	}
+	header := rest[:idx]
+	art := rest[idx+5:]
 
-a := Artwork{Art: strings.Trim(art, "\n")}
-for _, line := range strings.Split(header, "\n") {
-key, val, ok := strings.Cut(line, ":")
-if !ok {
-continue
-}
-val = strings.TrimSpace(val)
-switch strings.TrimSpace(key) {
-case "name":
-a.Name = val
-case "title":
-a.Title = val
-case "artist":
-a.Artist = val
-case "year":
-a.Year = val
-case "url":
-a.URL = val
-}
-}
-if a.Name == "" {
-return Artwork{}, fmt.Errorf("artwork missing required 'name' field")
-}
-return a, nil
+	a := Artwork{Art: strings.Trim(art, "\n")}
+	for _, line := range strings.Split(header, "\n") {
+		key, val, ok := strings.Cut(line, ":")
+		if !ok {
+			continue
+		}
+		val = strings.TrimSpace(val)
+		switch strings.TrimSpace(key) {
+		case "name":
+			a.Name = val
+		case "title":
+			a.Title = val
+		case "artist":
+			a.Artist = val
+		case "year":
+			a.Year = val
+		case "url":
+			a.URL = val
+		}
+	}
+	if a.Name == "" {
+		return Artwork{}, fmt.Errorf("artwork missing required 'name' field")
+	}
+	return a, nil
 }
 
 func loadEmbeddedArtworks() []Artwork {
-var out []Artwork
-entries, err := fs.ReadDir(embeddedArtworks, "artworks")
-if err != nil {
-return nil
-}
-for _, e := range entries {
-if e.IsDir() || !strings.HasSuffix(e.Name(), ".txt") {
-continue
-}
-data, err := fs.ReadFile(embeddedArtworks, "artworks/"+e.Name())
-if err != nil {
-continue
-}
-a, err := parseArtworkFile(data)
-if err != nil {
-continue
-}
-out = append(out, a)
-}
-return out
+	var out []Artwork
+	entries, err := fs.ReadDir(embeddedArtworks, "artworks")
+	if err != nil {
+		return nil
+	}
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".txt") {
+			continue
+		}
+		data, err := fs.ReadFile(embeddedArtworks, "artworks/"+e.Name())
+		if err != nil {
+			continue
+		}
+		a, err := parseArtworkFile(data)
+		if err != nil {
+			continue
+		}
+		out = append(out, a)
+	}
+	return out
 }
 
 func loadCustomArtworks() []Artwork {
-dir := customArtworksDir()
-if dir == "" {
-return nil
-}
-entries, err := os.ReadDir(dir)
-if err != nil {
-return nil
-}
-var out []Artwork
-for _, e := range entries {
-if e.IsDir() || !strings.HasSuffix(e.Name(), ".txt") {
-continue
-}
-data, err := os.ReadFile(filepath.Join(dir, e.Name()))
-if err != nil {
-continue
-}
-a, err := parseArtworkFile(data)
-if err != nil {
-continue
-}
-out = append(out, a)
-}
-return out
+	dir := customArtworksDir()
+	if dir == "" {
+		return nil
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	var out []Artwork
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".txt") {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		if err != nil {
+			continue
+		}
+		a, err := parseArtworkFile(data)
+		if err != nil {
+			continue
+		}
+		out = append(out, a)
+	}
+	return out
 }
 
 func main() {
