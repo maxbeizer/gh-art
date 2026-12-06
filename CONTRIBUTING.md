@@ -18,7 +18,7 @@ Have an idea for a new feature? [Open a feature request](../../issues/new?templa
    cd gh-art
    ```
 
-2. Make sure you have **Go 1.21+** installed.
+2. Make sure you have **Go 1.24+** installed.
 
 3. Build the project:
    ```bash

@@ -1,7 +1,5 @@
-project_name: gh-extension-template
-
 builds:
-  - binary: gh-extension-template
+  - binary: gh-art
     env:
       - CGO_ENABLED=0
     goos:
