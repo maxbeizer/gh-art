@@ -52,8 +52,31 @@ Have an idea for a new feature? [Open a feature request](../../issues/new?templa
 
 ## Adding New Artworks
 
-Artworks included in gh-art must be in the **public domain**. All artwork images
-are converted to ASCII using [jp2a](https://github.com/cslarsen/jp2a).
+Artworks included in gh-art must be in the **public domain**.
+
+### Converting an image
+
+The repository includes a converter that turns a JPEG or PNG into an artwork
+file using the same character ramp as the existing art:
+
+```bash
+go run ./tools/art \
+  -img ~/Downloads/wanderer.jpg \
+  -name wanderer \
+  -title "Wanderer above the Sea of Fog" \
+  -artist "Caspar David Friedrich" \
+  -year 1818 \
+  -url https://en.wikipedia.org/wiki/Wanderer_above_the_Sea_of_Fog
+```
+
+This writes `artworks/wanderer.txt`, at most 80 columns by 40 rows. Useful
+options: `-width` / `-height` to change the size, `-crop 3` to trim 3% from
+every edge (handy for frames and scan borders), `-invert` for dark line
+drawings on light paper, and `-out` to write somewhere else. Run
+`go run ./tools/art -h` for the full list.
+
+Pictures with strong light/dark shapes convert best; fine line work and
+paintings whose colours share a similar brightness tend to turn to mush.
 
 ### Artwork file format
 
@@ -85,7 +108,9 @@ url: https://en.wikipedia.org/wiki/My_Artwork
 
 - The ASCII art content follows immediately after the closing `---` line.
 - Keep dimensions reasonable for a typical terminal (~80–120 columns wide).
-- Use [jp2a](https://github.com/cslarsen/jp2a) or a similar tool to convert images.
+- Use only printable ASCII characters; `make test` checks this, along with
+  unique names and complete frontmatter, for every file in `artworks/`.
+- Add a row for the artwork to the table in `README.md`.
 - Run `make build && ./bin/gh-art show my-artwork` to verify your artwork renders correctly.
 
 ### Custom artworks (local only)
