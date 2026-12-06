@@ -1,5 +1,3 @@
-project_name: gh-art
-
 builds:
   - binary: gh-art
     env:
