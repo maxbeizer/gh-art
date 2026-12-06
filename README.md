@@ -13,11 +13,26 @@ gh extension install maxbeizer/gh-art
 ## Usage
 
 ```bash
-gh art                   # start screensaver
-gh art --interval 10s    # custom rotation interval
-gh art list              # list available artworks
-gh art show <name>       # show a specific artwork
+gh art                          # start screensaver
+gh art --interval 10s           # custom rotation interval
+gh art --reveal                 # draw each artwork progressively
+gh art --reveal-style flip      # pick the animation (implies --reveal)
+gh art list                     # list available artworks
+gh art show <name>              # show a specific artwork
+gh art show <name> --reveal     # animate a single artwork
+gh art import <file>            # add your own artwork
 ```
+
+Artworks are centred and shrunk to fit the terminal, and redrawn when you resize it. The screensaver runs on the alternate screen, so your scrollback is untouched when you quit.
+
+### Reveal styles
+
+| Style | Effect |
+|-------|--------|
+| `typewriter` | Characters appear in reading order (default) |
+| `random` | Characters appear in random order |
+| `fade` | Brightest areas first, then progressively darker ones |
+| `flip` | The current artwork morphs into the next, tile by tile |
 
 ### Controls
 
@@ -54,7 +69,30 @@ gh art show <name>       # show a specific artwork
 | cafe-terrace | [Café Terrace at Night](https://en.wikipedia.org/wiki/Caf%C3%A9_Terrace_at_Night) | Vincent van Gogh | 1888 |
 | liberty | [Liberty Leading the People](https://en.wikipedia.org/wiki/Liberty_Leading_the_People) | Eugène Delacroix | 1830 |
 
-All artworks are in the [public domain](https://en.wikipedia.org/wiki/Public_domain). ASCII art is generated from photographs of these paintings using [jp2a](https://github.com/cslarsen/jp2a).
+All artworks are in the [public domain](https://en.wikipedia.org/wiki/Public_domain). ASCII art is generated from photographs of these paintings, originally with [jp2a](https://github.com/cslarsen/jp2a) and now with the converter in [`tools/art`](tools/art).
+
+## Custom artworks
+
+Add your own art without touching the repository. Create a text file with a short header followed by the art:
+
+```text
+---
+name: my-artwork
+title: My Artwork
+artist: Some Artist
+year: 1900
+url: https://example.org/my-artwork
+---
+<ASCII art here>
+```
+
+Then import it; it joins the rotation and works with `gh art show my-artwork`:
+
+```bash
+gh art import my-artwork.txt
+```
+
+Imported files live in `~/.config/gh-art/artworks/`. Only `name` is required; it may contain letters, digits, `-` and `_`, and cannot reuse a built-in name. To turn an image into an artwork file, see [CONTRIBUTING.md](CONTRIBUTING.md#converting-an-image).
 
 ## Contributing
 
