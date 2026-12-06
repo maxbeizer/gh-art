@@ -47,6 +47,12 @@ gh art show <name>       # show a specific artwork
 | last-supper | [The Last Supper](https://en.wikipedia.org/wiki/The_Last_Supper_(Leonardo)) | Leonardo da Vinci | 1498 |
 | night-watch | [The Night Watch](https://en.wikipedia.org/wiki/The_Night_Watch) | Rembrandt | 1642 |
 | grande-jatte | [A Sunday on La Grande Jatte](https://en.wikipedia.org/wiki/A_Sunday_Afternoon_on_the_Island_of_La_Grande_Jatte) | Georges Seurat | 1886 |
+| wanderer | [Wanderer above the Sea of Fog](https://en.wikipedia.org/wiki/Wanderer_above_the_Sea_of_Fog) | Caspar David Friedrich | 1818 |
+| young-hare | [Young Hare](https://en.wikipedia.org/wiki/Young_Hare) | Albrecht Dürer | 1502 |
+| sleeping-gypsy | [The Sleeping Gypsy](https://en.wikipedia.org/wiki/The_Sleeping_Gypsy) | Henri Rousseau | 1897 |
+| tower-babel | [The Tower of Babel](https://en.wikipedia.org/wiki/The_Tower_of_Babel_(Bruegel)) | Pieter Bruegel the Elder | 1563 |
+| cafe-terrace | [Café Terrace at Night](https://en.wikipedia.org/wiki/Caf%C3%A9_Terrace_at_Night) | Vincent van Gogh | 1888 |
+| liberty | [Liberty Leading the People](https://en.wikipedia.org/wiki/Liberty_Leading_the_People) | Eugène Delacroix | 1830 |
 
 All artworks are in the [public domain](https://en.wikipedia.org/wiki/Public_domain). ASCII art is generated from photographs of these paintings using [jp2a](https://github.com/cslarsen/jp2a).
 
