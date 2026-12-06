@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"syscall"
 	"time"
@@ -83,6 +84,22 @@ func parseArtworkFile(data []byte) (Artwork, error) {
 	return a, nil
 }
 
+var artworkNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]*$`)
+
+// validateImportName rejects names that are unsafe as a filename or that
+// collide with a built-in artwork, which `show` would always resolve first.
+func validateImportName(name string, builtin []Artwork) error {
+	if !artworkNamePattern.MatchString(name) {
+		return fmt.Errorf("name %q may only contain letters, digits, '-' and '_'", name)
+	}
+	for _, a := range builtin {
+		if a.Name == name {
+			return fmt.Errorf("name %q is already used by a built-in artwork", name)
+		}
+	}
+	return nil
+}
+
 func loadEmbeddedArtworks() []Artwork {
 	var out []Artwork
 	entries, err := fs.ReadDir(embeddedArtworks, "artworks")
@@ -143,6 +160,9 @@ func main() {
 			revealStyle, _ := cmd.Flags().GetString("reveal-style")
 			if cmd.Flags().Changed("reveal-style") {
 				reveal = true
+			}
+			if interval <= 0 {
+				return fmt.Errorf("--interval must be greater than zero, got %s", interval)
 			}
 			return runScreensaver(interval, reveal, revealStyle)
 		},
@@ -209,6 +229,9 @@ func main() {
 			if err != nil {
 				return fmt.Errorf("invalid artwork file: %w", err)
 			}
+			if err := validateImportName(a.Name, loadEmbeddedArtworks()); err != nil {
+				return fmt.Errorf("invalid artwork file: %w", err)
+			}
 			dir := customArtworksDir()
 			if dir == "" {
 				return fmt.Errorf("could not determine home directory")
@@ -228,7 +251,6 @@ func main() {
 	rootCmd.AddCommand(listCmd, showCmd, importCmd)
 
 	if err := rootCmd.Execute(); err != nil {
-		fmt.Println(err)
 		os.Exit(1)
 	}
 }
@@ -256,7 +278,8 @@ func runScreensaver(interval time.Duration, reveal bool, revealStyle string) err
 	var prevArt *Artwork // tracks previous artwork for flip transitions
 
 	// stopCh controls the current reveal animation; closing it cancels the reveal
-	var stopCh chan struct{}
+	// doneCh is closed when that reveal's goroutine has stopped writing.
+	var stopCh, doneCh chan struct{}
 
 	showArtwork := func() {
 		if reveal {
@@ -265,9 +288,11 @@ func runScreensaver(interval time.Duration, reveal bool, revealStyle string) err
 				width, height = 80, 24
 			}
 			stopCh = make(chan struct{})
-			go func(a Artwork, style string, w, h int, ch chan struct{}, prev *Artwork) {
+			doneCh = make(chan struct{})
+			go func(a Artwork, style string, w, h int, ch, done chan struct{}, prev *Artwork) {
+				defer close(done)
 				revealArtwork(a, style, w, h, ch, prev)
-			}(order[idx], revealStyle, width, height, stopCh, prevArt)
+			}(order[idx], revealStyle, width, height, stopCh, doneCh, prevArt)
 		} else {
 			drawArtwork(order[idx])
 		}
@@ -281,6 +306,8 @@ func runScreensaver(interval time.Duration, reveal bool, revealStyle string) err
 			default:
 				close(stopCh)
 			}
+			// Wait so the old reveal cannot draw over the next screen.
+			<-doneCh
 		}
 	}
 
@@ -452,6 +479,16 @@ func revealArtwork(a Artwork, style string, width, height int, stopCh <-chan str
 	}
 }
 
+// pause sleeps for d, returning early if stopCh is closed.
+func pause(stopCh <-chan struct{}, d time.Duration) {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-stopCh:
+	case <-t.C:
+	}
+}
+
 func stopped(stopCh <-chan struct{}) bool {
 	select {
 	case <-stopCh:
@@ -495,7 +532,7 @@ func revealTypewriter(lines, info []string, width, topPad int, stopCh <-chan str
 			}
 			moveCursor(row, pad+j+1)
 			fmt.Printf("%c", ch)
-			time.Sleep(delay)
+			pause(stopCh, delay)
 		}
 	}
 
@@ -542,7 +579,7 @@ func revealRandom(lines, info []string, width, topPad int, stopCh <-chan struct{
 		}
 		moveCursor(p.row, p.col)
 		fmt.Printf("%c", p.ch)
-		time.Sleep(delay)
+		pause(stopCh, delay)
 	}
 
 	infoStart := topPad + len(lines) + 2
@@ -595,7 +632,7 @@ func revealFade(lines, info []string, width, topPad int, stopCh <-chan struct{})
 			return
 		}
 		renderTier(tierSet(tier))
-		time.Sleep(800 * time.Millisecond)
+		pause(stopCh, 800*time.Millisecond)
 	}
 
 	// Final tier: everything remaining
@@ -735,7 +772,7 @@ func revealFlip(lines, info []string, width, height, topPad int, stopCh <-chan s
 		}
 		moveCursor(t.row, t.col)
 		fmt.Printf("%c", t.ch)
-		time.Sleep(delay)
+		pause(stopCh, delay)
 	}
 
 	// Show info after flip completes
