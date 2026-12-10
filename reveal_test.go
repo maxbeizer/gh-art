@@ -23,7 +23,7 @@ func (s screen) apply(steps []step) screen {
 	for _, st := range steps {
 		for _, w := range st.writes {
 			col := w.col
-			for _, ch := range w.text {
+			for _, ch := range strings.TrimSuffix(w.text, "\r\n") {
 				if ch == ' ' {
 					delete(s, [2]int{w.row, col})
 				} else {
@@ -149,6 +149,18 @@ func TestLayoutCentresVerticallyWithMinimumTopPadding(t *testing.T) {
 	}
 	if got := layout(small, testWidth, 4).top; got != minTopPad {
 		t.Errorf("top on a short terminal = %d, want %d", got, minTopPad)
+	}
+}
+
+func TestInfoLinesEndWithNewlineSoTheyScrollIntoView(t *testing.T) {
+	for _, style := range []string{"typewriter", "random", "fade", "flip"} {
+		steps := revealSteps(small, nil, style, testWidth, testHeight)
+		writes := steps[len(steps)-1].writes
+		for _, w := range writes[len(writes)-2:] {
+			if !strings.HasSuffix(w.text, "\r\n") {
+				t.Errorf("%s: info write %q does not end with a newline", style, w.text)
+			}
+		}
 	}
 }
 

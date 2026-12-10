@@ -18,8 +18,7 @@ const (
 // Density tiers for the fade style: heaviest characters appear first.
 var fadeTiers = []string{"#@", "&%$SW", "?*+;:,."}
 
-// write puts text on screen starting at (row, col), 1-based. Empty text
-// only moves the cursor.
+// write puts text on screen starting at (row, col), 1-based.
 type write struct {
 	row, col int
 	text     string
@@ -102,14 +101,16 @@ func (f frame) inked() []write {
 	return out
 }
 
-// infoWrites draws the info lines and parks the cursor on the row below them.
+// infoWrites draws the info lines. Each ends with a newline rather than
+// relying on the next cursor move, so that info reaching the bottom of the
+// terminal scrolls into view instead of piling up on the last row.
 func (f frame) infoWrites() []write {
 	var out []write
 	for i, line := range f.info {
 		pad := strings.Repeat(" ", f.indent(utf8.RuneCountInString(line)))
-		out = append(out, write{f.infoRow() + i, 1, pad + line})
+		out = append(out, write{f.infoRow() + i, 1, pad + line + "\r\n"})
 	}
-	return append(out, write{f.infoRow() + len(f.info), 1, ""})
+	return out
 }
 
 // blankInfo erases the info lines and the row below them.
